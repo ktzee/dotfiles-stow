@@ -1,6 +1,6 @@
 hl.config({
 	input = {
-		kb_layout = "us,it",
+		kb_layout = "us",
 		kb_variant = "",
 		kb_model = "",
 		kb_options = "grp:shifts_toggle,caps:backspace",
