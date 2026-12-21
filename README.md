@@ -1,6 +1,6 @@
 # Dotfiles
 
-GNU Stow links two packages from `~/.dotfiles` into your home directory.
+On workstations, GNU Stow links two packages from `~/.dotfiles` into your home directory.
 Use `common` plus **exactly one** of `laptop` or `desktop`. Both machines
 use the same Git branch, `main`. You choose the profile when installing.
 Stow does not detect hardware.
@@ -13,7 +13,88 @@ a fresh installation or an existing installation of the new layout.
 If the desktop migration fails, see [local recovery](MIGRATION.md#recovery) or
 [restore the old layout on GitHub](MIGRATION.md#emergency-rollback-of-main-to-the-old-desktop-layout).
 
-## Set up a new machine
+## Set up a server
+
+The standalone `server` package provides Fish, tmux and Neovim. With Fish,
+tmux, Neovim 0.13 and GNU Stow available, clone the repository as described below. Skip
+the workstation packages. Run these commands from Bash as your regular
+user. Creating the directories first keeps Fish universal variables and
+new functions out of the checkout even when Fish creates new files.
+
+```bash
+cd ~/.dotfiles
+mkdir -p ~/.config/fish/functions
+stow -nv server
+```
+
+If you see conflicts, compare and back up existing files before moving
+them aside. Once the preview is clean, run `stow server`, then launch
+`fish` in your existing SSH session. Keep your login shell unchanged
+until you have tested a second connection. Run `exit` to leave Fish.
+Use `stow -D server` to unlink the package.
+
+The prompt shows user, hostname, current directory, Git branch when
+available and nonzero exit status. Root uses a red identity and `#`.
+Interactive shortcuts include `disks` and `usage PATH`. When the
+corresponding tools are installed, use `svc UNIT`, `logs UNIT`, `dps`
+and `ports`. Fish inherits the SSH agent socket.
+
+Put host-only aliases and preferences in `~/.config/server-local.fish`
+outside the checkout. The interactive shell sources it after the shared
+aliases. Keep shared changes in `server/` and use `stow server` after
+adding files. Unstow before pulling changes that move or delete files.
+
+### Server Neovim
+
+The single `server/.config/nvim/init.lua` uses built-in features, tested
+with Bob's Neovim 0.13. No plugin installation or startup downloads.
+Check `nvim --version` on each server. If you already run the server
+package, preview with `stow -nv server` and apply with `stow server`.
+Review any existing Neovim config before replacing it.
+
+| Keys | Action |
+| --- | --- |
+| Visual selection, then `Space y` | Copy selection to your local clipboard |
+| `Space yy` or `Space yiw` | Copy the current line or word |
+| `Space Y` | Copy the whole file |
+| `Ctrl+s` | Save in normal or insert mode |
+| `Space e` | Browse files |
+| `Esc` in normal mode | Clear search highlights |
+
+Normal `y`, `d` and `p` use Neovim's own registers. To paste from
+your local clipboard, enter insert mode and use your terminal's paste
+shortcut. Clipboard read access is unnecessary.
+
+Over SSH, explicit copies use OSC 52. Inside tmux, Neovim uses the tmux
+clipboard provider (use tmux 3.2 or newer). Your local terminal must
+allow OSC 52 writes. Test by copying a harmless line with `Space yy`
+and pasting into a local editor. Try SSH outside tmux first. If only
+tmux fails, check `tmux show-options -s set-clipboard` (expect
+`external` or `on`) and `tmux info | grep Ms` for terminal support.
+Copies through tmux also land in its paste buffer.
+
+### Server tmux shortcuts
+
+Run `tmux new -As ops` to create or reattach to a session named ops.
+The status bar shows the short hostname, session name and time. Sessions
+can survive an SSH disconnect while the tmux server stays running.
+For an already running server, load the config with
+`tmux source-file ~/.tmux.conf`.
+
+Press **Ctrl+a**, release it, then use one of these keys.
+
+| Key | Action |
+| --- | --- |
+| `c` | New window in the current directory |
+| pipe or `-` | Split side by side or top to bottom |
+| `h j k l` | Select left, down, up or right |
+| `H J K L` | Resize by five cells |
+| `[` | Enter vi copy mode with 50,000 lines of scrollback |
+| `d` | Detach |
+| `r` | Reload the configuration |
+| `Ctrl+a` | Send a literal Ctrl+a to the shell |
+
+## Set up a new workstation
 
 ### 1. Clone and choose a profile
 
