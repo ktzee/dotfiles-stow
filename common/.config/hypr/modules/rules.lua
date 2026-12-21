@@ -1,13 +1,12 @@
-hl.window_rule({ name = "ws-firefox", match = { class = "firefox" }, workspace = "2 silent" })
-hl.window_rule({ name = "ws-telegram", match = { class = "org.telegram.desktop" }, workspace = "3 silent" })
-hl.window_rule({ name = "ws-chrome", match = { class = "google-chrome" }, workspace = "2 silent" })
-hl.window_rule({ name = "ws-edge", match = { class = "Microsoft-edge" }, workspace = "2 silent" })
-hl.window_rule({ name = "ws-thunderbird", match = { class = "org.mozilla.Thunderbird" }, workspace = "3 silent" })
-hl.window_rule({ name = "brave", match = { class = "brave-browser" }, workspace = "name:q silent" })
-hl.window_rule({ name = "floorp", match = { class = "floorp" }, workspace = "name:q silent" })
-hl.window_rule({ name = "steam", match = { class = "steam" }, workspace = "name:s silent" })
-hl.window_rule({ name = "lutris", match = { class = "net.lutris.Lutris" }, workspace = "name:s silent" })
-hl.window_rule({ name = "signal", match = { class = "signal" }, workspace = "name:3 silent" })
+local function assign(name, classes, workspace)
+	hl.window_rule({ name = name, match = { class = classes }, workspace = workspace .. " silent" })
+end
+
+assign("browsers", "firefox|google-chrome|Microsoft-edge", "2")
+assign("messages", [[org\.telegram\.desktop|org\.mozilla\.Thunderbird|signal]], "3")
+assign("secondary-browsers", "brave-browser|floorp", "name:q")
+assign("game-launchers", [[steam|net\.lutris\.Lutris]], "name:s")
+
 hl.window_rule({
 	name = "obsidian",
 	match = { class = "obsidian" },
@@ -16,84 +15,62 @@ hl.window_rule({
 	center = true,
 })
 
--- hl.window_rule({
--- 	name = "fifo-for-games",
--- 	match = {
--- 		title = "deadlock.exe|VRising|Path of Exile|^(steam_app_.*)|^(bms_linux)",
--- 	},
--- 	no_shadow = true,
--- 	no_anim = true,
--- 	allows_input = true,
--- 	content = "game",
--- })
+local steam_games = [[steam_app_.*|deadlock\.exe]]
+hl.window_rule({ name = "games", match = { class = steam_games }, content = "game" })
+hl.window_rule({ name = "deadlock", match = { class = [[deadlock\.exe]] }, fullscreen = true })
+hl.window_rule({ name = "guilty-gear", match = { title = "Guilty Gear -Strive-" }, content = "" })
+
+local game_output = require("modules.monitors").game_output
+if game_output then
+	local placement = hl.window_rule({
+		name = "steam-external",
+		match = { class = steam_games },
+		monitor = game_output,
+		enabled = hl.get_monitor(game_output) ~= nil,
+	})
+	local function update_placement()
+		placement:set_enabled(hl.get_monitor(game_output) ~= nil)
+	end
+	hl.on("hyprland.start", update_placement)
+	hl.on("monitor.layout_changed", update_placement)
+end
 
 hl.window_rule({
-	match = { class = "deadlock.exe" },
-	content = "game",
-	fullscreen = true,
-})
-hl.window_rule({
-	match = { title = "Guilty Gear -Strive-" },
-	content = "",
-})
-
-hl.window_rule({
-	match = { class = "steam_app.*" },
-	content = "game",
-})
-
-hl.window_rule({
-	name = "PoE Tools",
+	name = "poe-tools",
 	match = { title = "Exiled Exchange 2|Awakened PoE Trade|Scalpel" },
 	float = true,
 	no_shadow = true,
 })
-
 hl.window_rule({
-	name = "ff-pip-float",
-	match = { class = "^(firefox)$", title = "^(Picture-in-Picture)$" },
+	name = "firefox-pip",
+	match = { class = "firefox", title = "Picture-in-Picture" },
+	float = true,
+	pin = true,
+})
+hl.window_rule({
+	name = "firefox-sharing",
+	match = { class = "firefox", title = "Firefox — Sharing Indicator" },
 	float = true,
 })
-hl.window_rule({ name = "ff-pip-pin", match = { class = "^(firefox)$", title = "^(Picture-in-Picture)$" }, pin = true })
 hl.window_rule({
-	name = "ff-sharing-indicator",
-	match = { class = "^(firefox)$", title = "^(Firefox — Sharing Indicator)$" },
-	float = true,
-})
-
-hl.window_rule({
-	name = "telegram-media-fullscreen",
-	match = { class = "^(org.telegram.desktop)$", title = "^(Media viewer)$" },
+	name = "telegram-media",
+	match = { class = [[org\.telegram\.desktop]], title = "Media viewer" },
 	fullscreen = true,
 })
-
-hl.window_rule({ name = "file-roller-float", match = { class = "^(file-roller)$" }, float = true })
-hl.window_rule({ name = "file-roller-center", match = { class = "^(file-roller)$" }, center = true })
-
-hl.window_rule({ name = "modal-open", match = { title = "^(Open)$" }, float = true })
-hl.window_rule({ name = "modal-choose-files", match = { title = "^(Choose Files)$" }, float = true })
-hl.window_rule({ name = "modal-save-as", match = { title = "^(Save As)$" }, float = true })
-hl.window_rule({ name = "modal-confirm-replace", match = { title = "^(Confirm to replace files)$" }, float = true })
-hl.window_rule({ name = "modal-file-op-progress", match = { title = "^(File Operation Progress)$" }, float = true })
 hl.window_rule({
-	name = "chrome-open-files",
-	match = { class = "^(google-chrome)$", title = "^(Open Files)$" },
+	name = "utilities",
+	match = { class = "file-roller|pavucontrol" },
+	float = true,
+	center = true,
+})
+hl.window_rule({
+	name = "file-dialogs",
+	match = { title = "Open|Choose Files|Save As|Confirm to replace files|File Operation Progress" },
 	float = true,
 })
 hl.window_rule({
-	name = "chrome-open-file",
-	match = { class = "^(google-chrome)$", title = "^(Open File)$" },
+	name = "chrome-file-dialogs",
+	match = { class = "google-chrome", title = "Open Files?" },
 	float = true,
 })
-
-hl.window_rule({ name = "pavucontrol-center", match = { class = "pavucontrol" }, center = true })
-hl.window_rule({ name = "pavucontrol-float", match = { class = "pavucontrol" }, float = true })
-
-hl.window_rule({ name = "idle-inhibit-firefox", match = { class = "firefox" }, idle_inhibit = "fullscreen" })
-hl.window_rule({ name = "idle-inhibit-mpv", match = { class = "mpv" }, idle_inhibit = "fullscreen" })
-
--- hl.window_rule({
--- 	name = "fix-xwayland-drags",
--- 	match = { class = "^$", title = "^$", xwayland = true, float = true, fullscreen = false, pin = false },
--- 	no_focus = true,
--- })
+hl.window_rule({ name = "fullscreen-media", match = { class = "firefox|mpv" }, idle_inhibit = "fullscreen" })

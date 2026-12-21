@@ -11,11 +11,6 @@ hl.config({
 		sensitivity = 0,
 		force_no_accel = 1,
 	},
-	-- Option to move cursor to newly changed workspace
-	-- cursor = {
-	-- 	no_warps = false,
-	-- 	warp_on_change_workspace = 1,
-	-- },
 	render = {
 		direct_scanout = machine.direct_scanout,
 	},
@@ -37,9 +32,6 @@ hl.config({
 			enabled = false,
 			variant = "drops",
 		},
-		-- wobble = {
-		-- 	enabled = true,
-		-- },
 	},
 
 	animations = {
@@ -62,6 +54,6 @@ hl.config({
 	},
 
 	debug = {
-		disable_logs = false,
+		disable_logs = true,
 	},
 })
