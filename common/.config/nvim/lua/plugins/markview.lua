@@ -1,13 +1,4 @@
-return {
-	"OXY2DEV/markview.nvim",
-	lazy = false,
+-- Renders Markdown inline. Open a Markdown file and run :Markview toggle
+-- to switch the preview on or off for that buffer.
 
-	-- For `nvim-treesitter` users.
-	priority = 49,
-
-	-- For blink.cmp's completion
-	-- source
-	-- dependencies = {
-	--     "saghen/blink.cmp"
-	-- },
-}
+return { "OXY2DEV/markview.nvim", lazy = false, priority = 49 }

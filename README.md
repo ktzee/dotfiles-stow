@@ -94,6 +94,44 @@ Press **Ctrl+a**, release it, then use one of these keys.
 | `r` | Reload the configuration |
 | `Ctrl+a` | Send a literal Ctrl+a to the shell |
 
+## Workstation Neovim
+
+Laptop and desktop share `common/.config/nvim/lazy-lock.json`. When moving
+from the old profile-specific lockfiles, unstow before pulling and restow
+afterward as described below. Run `:Lazy restore` to match the shared revisions.
+
+Use Neovim 0.13 with a C compiler, curl, tar and `tree-sitter-cli` 0.26.1 or
+newer. With the CLI on PATH, Neovim installs missing Bash, GDScript, Go, HTML,
+Odin and Rust parsers at startup. Reopen the buffer after the first install.
+Run `:checkhealth dotfiles` on each workstation to check build tools, parsers,
+enabled language servers and formatters. It prints installation hints for Arch
+and CachyOS. Install only the tools for languages you use. For project-specific
+issues, open the target file and run `:checkhealth vim.lsp` or `:ConformInfo`.
+
+### Completion and shortcut help
+
+In Normal mode, press **Space ?** to open the Telescope shortcut guide.
+Choose Autocompletion, Tree-sitter, Search files and text, Language servers,
+Diagnostics, Editing, or Windows and buffers. Type to filter the current list.
+Press **Enter** to open a section or read help for a shortcut. **Ctrl-O** returns
+to the section list. **Space f k** still searches active mappings directly.
+
+Suggestions appear after an 80 ms pause. A completion-capable language server
+provides candidates when attached. Otherwise Neovim suggests words from open
+buffers. Select a suggestion to see any documentation the server provides.
+
+| Insert-mode keys | Action |
+| --- | --- |
+| Ctrl-Space | Request suggestions |
+| Ctrl-N / Ctrl-P | Select next / previous suggestion |
+| Ctrl-Y / Ctrl-E | Accept selected or first suggestion / dismiss menu |
+| Tab / Shift-Tab | Move between fields in an active snippet |
+| Ctrl-X Ctrl-F | Complete a file path |
+| Ctrl-X Ctrl-L | Complete a whole line |
+| Ctrl-X Ctrl-O | Request completion from the buffer's omnifunc |
+
+In Normal mode, press **K** for documentation about the symbol under the cursor.
+
 ## Set up a new workstation
 
 ### 1. Clone and choose a profile

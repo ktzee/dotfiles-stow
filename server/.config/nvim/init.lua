@@ -1,3 +1,7 @@
+-- Standalone server setup using built-in Neovim features.
+-- Space e browses files, Ctrl-S saves and Space Y copies the whole file.
+-- Select text and press Space y to copy just the selection.
+
 vim.g.mapleader = " "
 
 local opt = vim.opt

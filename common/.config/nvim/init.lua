@@ -1,10 +1,9 @@
--- colorscheme is set up in lua/plugins/init.lua, at the time of downloading the theme
+-- Workstation startup. Neovim loads these modules in order.
+-- Keep options first so plugins see the leader keys. Add plugins under lua/plugins/.
 
--- Import user options before installing lazy
 require("options")
--- Setup lazy.nvim
-require("plugins.config.lazy")
--- Import lsp-config config
-require("plugins.config.lsp-config")
--- Import user keybinds after plugins are set up
+require("autocmds")
+require("completion")
+-- lazy.nvim starts in lua/config/lazy.lua and imports lua/plugins/*.lua.
+require("config.lazy")
 require("keybinds")
