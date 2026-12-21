@@ -1,0 +1,235 @@
+# Dotfiles
+
+GNU Stow links two packages from `~/.dotfiles` into your home directory.
+Use `common` plus **exactly one** of `laptop` or `desktop`. Both machines
+use the same Git branch, `main`. You choose the profile when installing.
+Stow does not detect hardware.
+
+**Already using the original single-package layout?** Read
+[MIGRATION.md](MIGRATION.md) **before pulling**. It covers local edits,
+unpushed commits, testing and rollback. The instructions below assume
+a fresh installation or an existing installation of the new layout.
+
+If the desktop migration fails, see [local recovery](MIGRATION.md#recovery) or
+[restore the old layout on GitHub](MIGRATION.md#emergency-rollback-of-main-to-the-old-desktop-layout).
+
+## Set up a new machine
+
+### 1. Clone and choose a profile
+
+Install Git and GNU Stow with your distribution's package manager.
+Use Bash for the commands below (run `bash` first in Fish). Run Stow as
+your regular user. It links configuration files only. Install the programs,
+fonts, themes and services you use separately.
+
+After the new layout has been pushed to GitHub, clone it using your GitHub
+SSH key. If `~/.dotfiles` exists, inspect it first and skip cloning if
+it is already the correct checkout.
+
+```bash
+git clone --branch main git@github.com:ktzee/dotfiles-stow.git ~/.dotfiles
+cd ~/.dotfiles
+ls -d common desktop laptop
+```
+
+Choose **one** line for this shell. Repeat it in a new terminal before
+running commands that use `$profile`.
+
+```bash
+profile=laptop
+# profile=desktop
+```
+
+### 2. Check hardware and existing files
+
+Review `common/.profile`, the shell configuration and Hyprland autostart
+before enabling them. Check the [Hyprland settings](#hyprland) against
+the machine's display connectors. A second laptop may have different
+outputs even though it uses the same profile.
+
+Preview the links. The explicit target is your home directory.
+
+```bash
+cd ~/.dotfiles
+mkdir -p ~/.config ~/.local/share
+stow -nv -t "$HOME" common "${profile:?Choose laptop or desktop first}"
+```
+
+If Stow reports a conflict, **stop and compare the files**. Close the app
+that owns the settings. Keep a backup of anything you replace. For example,
+if the conflict is an existing regular `~/.config/fish/config.fish` file,
+compare it and move it aside only after deciding what to keep.
+
+```bash
+diff -u ~/.config/fish/config.fish "$profile/.config/fish/config.fish"
+# Run the following only for this specific conflict
+backup=$(mktemp -d "$HOME/.dotfiles-before-stow-XXXXXXXX")
+echo "$backup"
+mkdir -p "$backup/.config/fish" && mv -i ~/.config/fish/config.fish "$backup/.config/fish/"
+```
+
+A diff showing differences is expected. Record the backup path. For a
+symlink, inspect its target with `readlink -f` before moving it. Moving a
+link alone does not back up its target. Avoid `--adopt`, which can replace
+repository files with the existing home-directory versions. Repeat the
+preview until it reports no conflicts.
+
+### 3. Install and verify
+
+```bash
+stow -t "$HOME" common "${profile:?Choose laptop or desktop first}"
+readlink -f ~/.config/hypr/hyprland.lua
+readlink -f ~/.config/hypr/modules/monitors.lua
+stow -nv -t "$HOME" common "$profile"
+```
+
+The first path should resolve under `common/`, the second under your
+selected package. The last preview should have no pending link changes.
+Verify Hyprland below before reloading. Open a new shell and test your
+apps before discarding any backups.
+
+## Maintain the configuration
+
+Run the following examples from `~/.dotfiles` with `profile` set as above.
+Use `readlink -f ~/.config/hypr/modules/monitors.lua` to identify the active
+profile if you forget. Avoid `stow .` and `stow *` in this layout.
+
+| Intended scope | Where to edit |
+| --- | --- |
+| Both machines | `common/`, e.g. `common/.config/hypr/modules/binds.lua` |
+| Laptop only | `laptop/`, e.g. `laptop/.config/fish/conf.d/fnm.fish` |
+| Desktop only | `desktop/`, e.g. `desktop/.config/fish/conf.d/bob.fish` |
+| Different versions on each | Same relative path in both machine packages, e.g. `.config/brave-flags.conf` |
+
+A home-relative file path can belong to common **or** the machine
+packages. Stow merges directories, but a machine file cannot override a
+common file at the same path.
+
+### Edit or add a file
+
+- **Existing file:** edit its source in the checkout. The live link reflects
+  the edit immediately. Reload the affected app if necessary.
+- **New file:** create it under the right package, mirroring its home path.
+  For example, a shared Fish function belongs in
+  `common/.config/fish/functions/`. Preview and install new links with
+  `stow -nv common "$profile"` followed by `stow common "$profile"`.
+- **Settings saved by apps:** some apps replace symlinks with regular
+  files. Check `readlink -f` and `git status --short`. If a file is now
+  outside the checkout, compare it and back it up before restoring the link.
+- **GTK 4:** keep the directory intact in each profile. The absolute theme
+  links require the Catppuccin Macchiato Maroon theme under
+  `/usr/share/themes/catppuccin-macchiato-maroon-standard+default/`.
+
+### Move, split or remove files
+
+Unstow while the old paths still exist. Keep a terminal open and close
+apps that might regenerate missing files. For example, to give each
+machine its own version of a previously shared Fish alias file, first
+verify the two destinations are unused.
+
+```bash
+file=.config/fish/alias.fish
+ls -l "common/$file" "desktop/$file" "laptop/$file"
+```
+
+Only the common file should exist. Then run
+
+```bash
+stow -D common "${profile:?Choose the active profile}" &&
+cp -p "common/$file" "desktop/$file" &&
+mv "common/$file" "laptop/$file"
+```
+
+Edit the two versions independently. To share them again, compare both,
+merge the settings you want into one common copy and remove the two
+redundant package copies after saving your work. For a deletion or rename,
+use the same unstow-first sequence. Finish with
+
+```bash
+stow -nv common "$profile" && stow common "$profile"
+```
+
+### Publish and sync changes
+
+On the machine where you edited files, review new files, deletions and
+generated settings before committing. Stage only intended paths. For
+example, after editing shared keybindings, run
+
+```bash
+git status --short --untracked-files=all
+git diff
+git add -- common/.config/hypr/modules/binds.lua
+git diff --cached
+git commit -m "Update shared Hyprland keybindings"
+git push origin main
+```
+
+For moves, stage both old and new paths. Keep secrets out of Git. On
+the **other machine**, check for local work and inspect incoming changes.
+
+```bash
+cd ~/.dotfiles
+git status -sb
+git fetch origin
+git log --oneline origin/main..HEAD
+git diff --name-status HEAD origin/main
+```
+
+If you have local edits or unpushed commits, preserve and reconcile them
+first. Do not force a pull. With a clean, up-to-date or behind-only main
+branch, choose one of these paths.
+
+- **Edits and additions only:** run `git pull --ff-only`, then preview
+  and install any new links with `stow -nv common "$profile"` and
+  `stow common "$profile"`.
+- **Renames, deletions or changes in package ownership:** unlink before
+  updating, then install from the new layout.
+
+```bash
+stow -D common "${profile:?Choose the active profile}" &&
+git pull --ff-only &&
+stow -nv common "$profile" &&
+stow common "$profile"
+```
+
+If the pull fails, inspect `git status`. If the checkout is unchanged,
+run `stow common "$profile"` to restore the previous links. After syncing,
+verify the links and reload affected apps.
+
+### Switch profiles or uninstall
+
+To switch from laptop to desktop, preview first, then apply. Reverse
+the names for the opposite direction. Keep common installed.
+
+```bash
+stow -nv -D laptop -S desktop
+stow -D laptop -S desktop && profile=desktop
+```
+
+To uninstall, run `stow -nvD common "$profile"`, then
+`stow -D common "$profile"` **before** moving or deleting the checkout.
+Restore any original files from the backup you made during installation.
+
+## Hyprland
+
+Shared startup, keybindings, window rules and workspace logic live in
+`common/.config/hypr/`. Each machine supplies two modules under
+`<profile>/.config/hypr/modules/`.
+
+| Setting | Laptop | Desktop |
+| --- | --- | --- |
+| Primary, secondary, tertiary outputs | HDMI-A-1, eDP-1 | DP-1, DP-2, HDMI-A-2 |
+| Direct scanout | 0 | 2 |
+| Super+T and monocle scratchpad | Enabled | Disabled |
+
+Edit `monitors.lua` for connector names, modes, positions and scale.
+Preserve the returned output roles. Workspaces E and R use the tertiary
+output when present and the secondary otherwise. Edit `machine.lua` for
+direct scanout and the two feature switches. Changes affect every machine
+using that profile.
+
+Run `Hyprland --verify-config` and look for `config ok`. In a running
+session, use `hyprctl monitors` to check connector names. After a successful
+validation, run `hyprctl reload` and then `hyprctl configerrors`. A clean
+session reports no errors. A reload can also clear a stale warning after
+links were temporarily absent during a package change.
