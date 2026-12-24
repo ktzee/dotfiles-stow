@@ -36,6 +36,12 @@ if game_output then
 end
 
 hl.window_rule({
+	name = "poe-overlays",
+	match = { class = "poe2-price-overlay|(?i:scalpel)" },
+	float = true,
+	no_shadow = true,
+})
+hl.window_rule({
 	name = "poe-tools",
 	match = { title = "Exiled Exchange 2|Awakened PoE Trade|Scalpel" },
 	float = true,
